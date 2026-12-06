@@ -256,18 +256,22 @@ func TestContextCompactInBackgroundStyle(t *testing.T) {
 
 func TestContextShowsAbsoluteTokens(t *testing.T) {
 	r, _ := Get("context")
-	pct := 63.0
+	// A 1M Opus window that compacts at ~400k: Claude Code measures the
+	// percent against the compact window, so 360k in context reads 90%.
+	// The label must show the real 360k, not 90% × 1M = 900k.
+	pct := 90.0
 	s := &session.Session{}
 	s.ContextWindow.UsedPercentage = &pct
-	s.ContextWindow.ContextWindowSize = 200000
+	s.ContextWindow.ContextWindowSize = 1000000
+	s.ContextWindow.TotalInputTokens = 360000
 
-	// lean style keeps the gauge bar and adds used/total (percent).
+	// lean style keeps the gauge bar and adds tokens (percent).
 	seg, ok := (&Context{Session: s, Config: config.Default(), Profile: render.ProfileTrueColor}).render(t, r)
 	if !ok {
 		t.Fatal("context should show")
 	}
-	if !strings.Contains(seg.Text, "126k/200k (63%)") {
-		t.Errorf("lean context should show absolute tokens, got %q", seg.Text)
+	if !strings.Contains(seg.Text, "360k (90%)") || strings.Contains(seg.Text, "900k") {
+		t.Errorf("lean context should show the real token count, got %q", seg.Text)
 	}
 	if !strings.Contains(seg.Text, "▓") {
 		t.Errorf("lean context should keep the gauge bar, got %q", seg.Text)
@@ -277,16 +281,18 @@ func TestContextShowsAbsoluteTokens(t *testing.T) {
 	c := config.Default()
 	c.Style = "blocks"
 	seg, _ = (&Context{Session: s, Config: c, Profile: render.ProfileTrueColor}).render(t, r)
-	if seg.Text != "126k/200k (63%)" {
+	if seg.Text != "360k (90%)" {
 		t.Errorf("blocks context = %q, want compact tokens", seg.Text)
 	}
 
-	// without a window size, fall back to the bare percentage.
+	// No token count (before the first response, or after /compact): fall back
+	// to the bare percentage, even with a window size.
 	s2 := &session.Session{}
 	s2.ContextWindow.UsedPercentage = &pct
+	s2.ContextWindow.ContextWindowSize = 1000000
 	seg, _ = (&Context{Session: s2, Config: c, Profile: render.ProfileTrueColor}).render(t, r)
-	if seg.Text != "63%" {
-		t.Errorf("no window size should fall back to %q, got %q", "63%", seg.Text)
+	if seg.Text != "90%" {
+		t.Errorf("no token count should fall back to %q, got %q", "90%", seg.Text)
 	}
 }
 

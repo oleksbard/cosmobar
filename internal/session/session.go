@@ -48,9 +48,15 @@ type Cost struct {
 	TotalLinesRemoved int     `json:"total_lines_removed"`
 }
 
+// ContextWindow is the live context state from the most recent API response.
+// UsedPercentage is relative to the auto-compact window where one applies, not
+// to ContextWindowSize. TotalInputTokens is the tokens now in context (input +
+// cache creation + cache read); it is 0 before the first response and after
+// /compact until the next one.
 type ContextWindow struct {
 	UsedPercentage    *float64 `json:"used_percentage"`
 	ContextWindowSize int      `json:"context_window_size"`
+	TotalInputTokens  int      `json:"total_input_tokens"`
 }
 
 type RateLimits struct {

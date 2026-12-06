@@ -20,7 +20,7 @@ func (contextSeg) Render(ctx *Context) (Segment, bool) {
 	}
 	warn, crit := ctx.Config.Thresholds()
 	state := render.StateFor(*up, warn, crit)
-	label := contextLabel(*up, ctx.Session.ContextWindow.ContextWindowSize)
+	label := contextLabel(*up, ctx.Session.ContextWindow.TotalInputTokens)
 	// In background styles the colored block conveys state, so drop the bar —
 	// but only when color is actually available.
 	if ctx.Config.BackgroundStyle() && ctx.Profile != render.ProfileNone {
@@ -30,16 +30,20 @@ func (contextSeg) Render(ctx *Context) (Segment, bool) {
 	return Segment{Name: "context", Text: bar + " " + label, State: state, Prio: 100}, true
 }
 
-// contextLabel formats the gauge readout. With a known window size it shows
-// absolute tokens and the percent (e.g. "126k/200k (63%)"); otherwise it falls
-// back to the bare percentage.
-func contextLabel(pct float64, size int) string {
+// contextLabel formats the gauge readout: the tokens now in context and the
+// percent (e.g. "360k (90%)"); with no token count it falls back to the bare
+// percentage.
+//
+// The two numbers have different bases, so the label must not derive one from
+// the other. Claude Code measures used_percentage against the auto-compact
+// window where one applies (about 400k on a 1M Opus window), not against
+// context_window_size: 90% × 1M would show 900k for a context of 360k.
+func contextLabel(pct float64, tokens int) string {
 	rounded := int(pct + 0.5)
-	if size <= 0 {
+	if tokens <= 0 {
 		return fmt.Sprintf("%d%%", rounded)
 	}
-	used := int(pct/100*float64(size) + 0.5)
-	return fmt.Sprintf("%s/%s (%d%%)", humanTokens(used), humanTokens(size), rounded)
+	return fmt.Sprintf("%s (%d%%)", humanTokens(tokens), rounded)
 }
 
 func init() { register(contextSeg{}) }

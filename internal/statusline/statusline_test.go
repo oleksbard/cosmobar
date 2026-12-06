@@ -48,7 +48,7 @@ func TestRenderSingleLine(t *testing.T) {
 		Now:     fixedNow,
 	}
 	got := Render(in)
-	want := "cosmobar · main +1 ~2 · Opus · ▓▓▓░░░░░ 84k/200k (42%) · $0.12 ($0.60/hr) · 14:32"
+	want := "cosmobar · main +1 ~2 · Opus · ▓▓▓░░░░░ 84k (42%) · $0.12 ($0.60/hr) · 14:32"
 	if got != want {
 		t.Errorf("\n got: %q\nwant: %q", got, want)
 	}
@@ -64,7 +64,7 @@ func TestRenderWrapsTwoRows(t *testing.T) {
 		Now:     fixedNow,
 	}
 	got := Render(in)
-	want := "cosmobar · main +1 ~2 · Opus\n▓▓▓░░░░░ 84k/200k (42%) · $0.12 ($0.60/hr) · 14:32"
+	want := "cosmobar · main +1 ~2 · Opus · ▓▓▓░░░░░ 84k (42%)\n$0.12 ($0.60/hr) · 14:32"
 	if got != want {
 		t.Errorf("\n got: %q\nwant: %q", got, want)
 	}
@@ -186,7 +186,7 @@ func TestRenderNilAnimUnchanged(t *testing.T) {
 		Profile: render.ProfileNone,
 		Now:     fixedNow,
 	}
-	want := "cosmobar · main +1 ~2 · Opus · ▓▓▓░░░░░ 84k/200k (42%) · $0.12 ($0.60/hr) · 14:32"
+	want := "cosmobar · main +1 ~2 · Opus · ▓▓▓░░░░░ 84k (42%) · $0.12 ($0.60/hr) · 14:32"
 	if got := Render(in); got != want {
 		t.Errorf("\n got: %q\nwant: %q", got, want)
 	}
